@@ -13,6 +13,8 @@
     <link rel="preload" href="assets/pirata.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="modes.css" />
+    <link rel="stylesheet" href="trials.css" />
+    <link rel="preload" href="assets/poses.webp" as="image" />
     <script type="module" src="game.mjs"></script>
   </head>
   <body>
@@ -53,6 +55,9 @@
         </button>
         <h1>Dominosa</h1>
         <nav>
+          <button id="armory" title="Armory" aria-label="Armory">
+            <svg><use href="#sword" /></svg>
+          </button>
           <button id="sound" aria-label="Turn on sound">
             <svg><use href="#silent" /></svg>
           </button>
@@ -86,24 +91,20 @@
           <svg><use href="#sword" /></svg>Oathkeeper
         </h2>
         <div class="bar"><i></i></div>
-        <div class="count"><span>Blade</span><strong></strong></div>
+        <div class="count"><span>HP</span><strong></strong></div>
       </section>
       <section class="stats monster">
         <h2>
           <svg><use href="#skull" /></svg><span></span>
         </h2>
         <div class="bar"><i></i></div>
-        <div class="count"><span>Ward</span><strong></strong></div>
+        <div class="count"><span>HP</span><strong></strong></div>
       </section>
       <section id="play">
         <div class="chapter"><span id="level"></span></div>
         <div class="frame">
           <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
           <div id="board" aria-label="Puzzle board"></div>
-          <div class="deck-title">
-            <span id="points"></span><i></i><strong id="progress"></strong>
-          </div>
-          <div id="deck" aria-label="Domino tracker"></div>
         </div>
         <div id="controls">
           <button id="undo">
@@ -112,7 +113,6 @@
           <button id="hint">
             <svg><use href="#flame" /></svg>Hint
           </button>
-          <button id="reveal" hidden>Reveal</button>
           <button id="reset">
             <svg><use href="#restart" /></svg>Reset
           </button>
@@ -124,6 +124,12 @@
         </div>
         <div id="status" role="status"></div>
       </section>
+      <aside id="rack" hidden>
+        <div class="deck-title">Dominoes<i></i><strong id="progress"></strong></div>
+        <div id="deck" aria-label="Domino tracker"></div>
+        <div id="tally"><span id="points"></span><span id="best"></span></div>
+      </aside>
+      <div id="location"></div>
       <div id="scene" hidden>
         <article>
           <div class="chapter" id="scene-label"></div>

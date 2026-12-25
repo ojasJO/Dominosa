@@ -98,53 +98,151 @@ function burst({ x, y }, color, count, force) {
     })
   }
 }
-export function damage() {
-  if (reduce.matches) return
-  burst(bounds(foe), '#ff8c58', 24, 160)
-  foe.animate(
-    [{ translate: '0' }, { translate: '9px', filter: 'brightness(2)' }, { translate: '0' }],
-    { duration: 220 },
+
+let swing
+// The dash stops at sword range, independent of the width of the arena.
+// Change pose at wind-up, extension, contact and recovery.
+function lunge(attacker, target, technique, duration = 780) {
+  const sign = attacker === hero ? 1 : -1
+  const origin = bounds(attacker),
+    end = bounds(target)
+  const reach = origin.r * 1.08 + end.r * 0.14
+  const x = end.x - origin.x - sign * reach
+  const leap = technique === 'Smite'
+  const high = leap || technique === 'Cleave' || technique === 'Flame arc'
+  const dash = attacker.animate(
+    [
+      { translate: '0', offset: 0 },
+      { translate: -sign * origin.r * 0.16 + 'px', offset: 0.13 },
+      {
+        translate: x * 0.55 + 'px ' + -origin.r * (leap ? 1.15 : high ? 0.38 : 0.1) + 'px',
+        offset: 0.31,
+      },
+      { translate: x + 'px', offset: 0.44 },
+      { translate: x + 'px', offset: 0.63 },
+      { translate: x * 0.57 + 'px ' + -origin.r * 0.18 + 'px', offset: 0.81 },
+      { translate: '0', offset: 1 },
+    ],
+    { duration },
   )
+  attacker.style.zIndex = 1
+  function pose(name) {
+    if (attacker === hero) hero.dataset.pose = name
+  }
+  pose('ready')
+  const timers = [
+    setTimeout(() => pose(high ? 'raise' : 'ready'), duration * 0.135),
+    setTimeout(() => pose('reach'), duration * 0.37),
+    setTimeout(() => pose(technique === 'Thrust' ? 'reach' : 'slash'), duration * 0.51),
+    setTimeout(() => pose('ready'), duration * 0.7),
+  ]
+  const restore = () => {
+    timers.forEach(clearTimeout)
+    attacker.style.zIndex = ''
+    delete hero.dataset.pose
+  }
+  dash.onfinish = dash.oncancel = restore
+  return {
+    cancel() {
+      restore()
+      dash.cancel()
+    },
+  }
 }
-export function clash(enemy, points) {
-  const attacker = enemy ? foe : hero
-  const target = enemy ? hero : foe
-  const sign = enemy ? -1 : 1
-  hit(enemy ? 175 : 375, 0.28, 'triangle')
-  steel(points === 0)
-  if (reduce.matches) return
-  const distance = sign * Math.min(58, arena.clientWidth * 0.046)
-  attacker.animate(
-    [
-      { translate: '0' },
-      { translate: distance + 'px -9px', rotate: sign * 7 + 'deg', offset: 0.33 },
-      { translate: '0' },
-    ],
-    { duration: 420 },
-  )
-  target.animate(
-    [
-      { translate: '0' },
-      { translate: distance * 0.42 + 'px', filter: 'brightness(2.4)' },
-      { translate: '0' },
-    ],
-    { duration: 280, delay: 100 },
-  )
-  burst(bounds(target), points ? '#ff9a54' : '#6fe8f0', 40 + points * 12, 235)
-  const text = document.createElement('span')
-  text.className = 'impact'
-  text.textContent = points ? '−' + points : 'Blocked'
-  target.append(text)
-  text.animate(
-    [
-      { opacity: 0, translate: '0 24px' },
-      { opacity: 1, offset: 0.18 },
-      { opacity: 1, offset: 0.68 },
-      { opacity: 0, translate: '0 -18px' },
-    ],
-    { duration: 840 },
-  ).onfinish = () => text.remove()
+
+export function clash(enemy, points, technique, onImpact) {
+  const attacker = enemy ? foe : hero,
+    target = enemy ? hero : foe
+  if (reduce.matches) {
+    hit(320)
+    onImpact()
+    return
+  }
+  lunge(attacker, target, technique)
+  const ink = enemy
+    ? '#ff886a'
+    : technique === 'Flame arc'
+      ? '#ff841c'
+      : technique === 'Smite'
+        ? '#ffd251'
+        : '#60eeff'
+  const start = performance.now()
+  const spot = bounds(target)
+  swing = { start, spot, enemy, ink, technique, blocked: points === 0 }
+  setTimeout(() => {
+    onImpact()
+    hit(enemy ? 175 : 375, 0.28, 'triangle')
+    steel(!points)
+    const kick = (enemy ? -1 : 1) * spot.r * (points ? 0.21 : 0.05)
+    target.animate(
+      [
+        { translate: '0' },
+        { translate: kick + 'px', filter: 'brightness(2.5)' },
+        { translate: '0' },
+      ],
+      { duration: 330 },
+    )
+    burst(spot, points ? ink : '#6fe8f0', 32 + points * 14, spot.r * 2.8)
+    const text = document.createElement('span')
+    text.className = 'impact'
+    text.textContent = points ? '−' + points : 'Blocked'
+    target.append(text)
+    text.animate(
+      [
+        { opacity: 0, translate: '0 18px' },
+        { opacity: 1, offset: 0.17 },
+        { opacity: 1, offset: 0.68 },
+        { opacity: 0, translate: '0 -15px' },
+      ],
+      { duration: 550 },
+    ).onfinish = () => text.remove()
+  }, 330)
 }
+
+function trace(t) {
+  if (!swing) return
+  const { start, spot, enemy, ink, technique, blocked } = swing
+  const u = (t - start - 265) / 370
+  if (u > 1) {
+    swing = null
+    return
+  }
+  if (u < 0) return
+  const r = spot.r
+  ctx.save()
+  ctx.translate(spot.x, spot.y)
+  ctx.scale(enemy ? -1 : 1, 1)
+  ctx.shadowBlur = r * 0.15
+  ctx.shadowColor = ink
+  ctx.globalAlpha = Math.min(1, (1 - u) * 2.3)
+  if (blocked) {
+    arc({ x: 0, y: 0 }, r * 1.03, '#8fffee', 1.9, 4.45, 6)
+  } else if (technique === 'Thrust') {
+    const x = r * (Math.min(1, u * 3) * 1.8 - 1)
+    ctx.fillStyle = '#cdffff'
+    ctx.beginPath()
+    ctx.moveTo(-r * 0.98, -r * 0.03)
+    ctx.lineTo(x, 0)
+    ctx.lineTo(-r * 0.98, r * 0.03)
+    ctx.fill()
+  } else {
+    const slash = (p) => {
+      const end = -1.34 + 2.7 * Math.min(1, p * 1.9)
+      const center = { x: -r * 1.07, y: 0 }
+      arc(center, r * 1.25, ink, -1.35, end, r * 0.2 * (1 - u))
+      arc(center, r * 1.25, 'white', -1.35, end, r * 0.073 * (1 - u))
+    }
+    slash(u)
+    if ((technique === 'Crosscut' || technique === 'king') && u > 0.24) {
+      ctx.scale(1, -1)
+      slash(u - 0.24)
+    }
+    if (technique === 'Smite' || technique === 'Flame arc')
+      arc({ x: 0, y: 0 }, r * 1.2 * u, ink, 0, Math.PI * 2, r * 0.085)
+  }
+  ctx.restore()
+}
+
 function paint(t) {
   const dt = Math.min(0.05, (t - last) / 1000)
   last = t
@@ -155,6 +253,23 @@ function paint(t) {
     canvas.height = h
   }
   ctx.clearRect(0, 0, w, h)
+  if (arena.dataset.mode === 'training') {
+    if (!reduce.matches) {
+      for (let i = 0; i < 16; i++) {
+        const x = (i * 0.618 * w + t * 0.027 + 30 * Math.sin(t * 0.001 + i)) % w
+        const y = (i * 0.37 * h + t * (0.032 + 0.004 * (i % 4))) % h
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(i + t * 0.0014)
+        ctx.fillStyle = i % 3 ? '#c13725' : '#ff9441'
+        ctx.fillRect(-5, -1, 10, 3)
+        ctx.fillRect(-3, -3, 6, 6)
+        ctx.restore()
+      }
+    }
+    requestAnimationFrame(paint)
+    return
+  }
   if (!reduce.matches && Math.random() < dt * 13) {
     motes.push({
       x: Math.random() * w,
@@ -168,6 +283,7 @@ function paint(t) {
     })
   }
   if (sequence && !reduce.matches) sequence.frame(t)
+  trace(t)
   for (const p of motes) {
     p.x += p.vx * dt
     p.y += p.vy * dt
@@ -262,11 +378,7 @@ export function cinematic(stage, victory, done, defeat = false) {
   arena.dataset.phase = phase
   arena.style.setProperty('--spell', stage.color)
   scene.hidden = false
-  scene.querySelector('#scene-label').textContent = victory
-    ? arena.dataset.mode === 'duel'
-      ? 'Final strike'
-      : 'Ward broken'
-    : stage.spell
+  scene.querySelector('#scene-label').textContent = victory ? 'Final strike' : stage.spell
   scene.querySelector('h2').textContent = victory ? (defeat ? 'Fallen' : 'Vanquished') : stage.name
   scene.querySelector('p').textContent = victory ? '' : stage.rule
   scene.querySelector('#taunt').textContent = victory ? '' : '“' + stage.line + '”'
@@ -277,19 +389,7 @@ export function cinematic(stage, victory, done, defeat = false) {
   let struck = false
   if (!reduce.matches) {
     if (victory) {
-      const distance = bounds(defender).x - bounds(attacker).x
-      anims.push(
-        attacker.animate(
-          [
-            { translate: '0', offset: 0 },
-            { translate: defeat ? '3vw' : '-3vw', rotate: defeat ? '6deg' : '-6deg', offset: 0.25 },
-            { translate: distance * 0.8 + 'px', rotate: defeat ? '-13deg' : '13deg', offset: 0.53 },
-            { translate: distance * 0.84 + 'px', rotate: '0deg', offset: 0.78 },
-            { translate: distance * 0.67 + 'px', offset: 1 },
-          ],
-          { duration: 1100, fill: 'forwards' },
-        ),
-      )
+      anims.push(lunge(attacker, defender, 'Smite', 1220))
       hit(300, 0.5)
     } else {
       anims.push(

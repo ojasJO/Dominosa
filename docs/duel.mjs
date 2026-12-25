@@ -1,14 +1,59 @@
 import { adjacent } from './puzzle.mjs'
-import { stages } from './campaign.mjs'
 
 export const rivals = [
-  { stage: stages[2], difficulty: 'Easy', depth: 0, style: 'Takes the first opening.' },
-  { stage: stages[5], difficulty: 'Normal', depth: 1, style: 'Hunts doubles and counters.' },
-  { stage: stages[8], difficulty: 'Hard', depth: 3, style: 'Looks two replies ahead.' },
+  {
+    stage: {
+      name: 'Bone Warden',
+      art: 'warden',
+      color: '#ff9357',
+      line: 'You will not cross this bridge.',
+    },
+    place: 'Moonlit Bridge',
+    hp: 8,
+    difficulty: 'Easy',
+    depth: 0,
+    style: 'Takes the first opening.',
+  },
+  {
+    stage: { name: 'Briar Stag', art: 'stag', color: '#bfe55e', line: 'Every branch has a thorn.' },
+    place: 'Stormwood',
+    hp: 11,
+    difficulty: 'Normal',
+    depth: 1,
+    style: 'Hunts doubles and counters.',
+  },
+  {
+    stage: {
+      name: 'Hollow King',
+      art: 'king',
+      color: '#ce74ff',
+      line: 'Take my crown. In time, you will take my place.',
+    },
+    place: 'Cinder Keep',
+    hp: 13,
+    difficulty: 'Hard',
+    depth: 3,
+    style: 'Looks two replies ahead.',
+  },
 ]
-
+export function health(state) {
+  const max = state.maxHP ?? rivals[state.rival].hp
+  return {
+    max,
+    player: Math.max(0, max - state.points[1]),
+    rival: Math.max(0, max - state.points[0]),
+  }
+}
 export function newDuel(rival, seed) {
-  return { rival, seed, moves: [], points: [0, 0], guard: null, smite: null }
+  return {
+    rival,
+    seed,
+    maxHP: rivals[rival].hp,
+    moves: [],
+    points: [0, 0],
+    guard: null,
+    smite: null,
+  }
 }
 
 export function legalMoves(game, moves) {
@@ -25,15 +70,15 @@ export function legalMoves(game, moves) {
   return legal
 }
 
-export function strike(grid, move, previous) {
+export function strike(grid, move, previous, cleared = 0) {
   const [a, b] = move.map((i) => grid[i])
   const counter = previous?.some((i) => grid[i] === a || grid[i] === b)
-  return 1 + Number(a === b) + Number(!!counter)
+  return 1 + Number(a === b) * (cleared >= 5 ? 2 : 1) + Number(!!counter) * (cleared >= 8 ? 2 : 1)
 }
 
-export function play(game, state, move) {
+export function play(game, state, move, cleared = 0) {
   const side = state.moves.length % 2
-  let points = strike(game.grid, move, state.moves.at(-1))
+  let points = strike(game.grid, move, state.moves.at(-1), side ? 0 : cleared)
   if (side === 0 && state.smite === 'ready') {
     points += 2
     state.smite = 'spent'
@@ -44,7 +89,9 @@ export function play(game, state, move) {
   }
   state.points[side] += points
   state.moves.push(move)
-  if (legalMoves(game, state.moves).length === 0) {
+  if (state.points[side] >= health(state).max) {
+    state.winner = side
+  } else if (legalMoves(game, state.moves).length === 0) {
     state.winner =
       state.points[0] === state.points[1] ? side : Number(state.points[1] > state.points[0])
   }

@@ -10,7 +10,7 @@ test('a row break is not an edge', () => {
 })
 
 test('unique and deterministic boards for every set', () => {
-  for (let max = 2; max <= 6; max++)
+  for (let max = 1; max <= 6; max++)
     for (let seed = 0; seed < 8; seed++) {
       const puzzle = generate(max, seed)
       assert.deepEqual(puzzle, generate(max, seed))
@@ -44,6 +44,6 @@ for (const stage of stages)
     assert.deepEqual(game.open(moves), [])
   })
 test('hint identifies a legal placement that blocks completion', () => {
-  const game = encounter(stages.find((stage) => stage.art === 'warden' && stage.max === 3))
+  const game = encounter(stages[2])
   assert.deepEqual(game.hint([[6, 7]]), { move: [6, 7], remove: true })
 })

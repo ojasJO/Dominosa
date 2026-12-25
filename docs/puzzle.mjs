@@ -59,7 +59,7 @@ export function solve(grid, max, limit = 2) {
 
 // Stable seeds keep the same campaign boards on every device.
 export function generate(max, seed) {
-  if (!Number.isInteger(max) || max < 2 || max > 6) throw RangeError('Invalid domino set')
+  if (!Number.isInteger(max) || max < 1 || max > 6) throw RangeError('Invalid domino set')
   function random(n) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return Math.floor((seed / 4294967296) * n)

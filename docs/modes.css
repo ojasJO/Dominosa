@@ -147,19 +147,6 @@
 #contents button[data-level] {
   padding-inline: 10px;
 }
-#controls:has(#reveal:not([hidden])) {
-  gap: 2cqw;
-}
-#controls:has(#reveal:not([hidden])) button {
-  font-size: max(11px, 3.15cqw);
-}
-#controls:has(#reveal:not([hidden])) svg {
-  display: none;
-}
-#reveal {
-  color: #9efaff;
-  border-color: #499397;
-}
 #skills {
   display: flex;
   gap: 2cqw;

@@ -1,0 +1,437 @@
+@font-face {
+  font-family: Lora;
+  src: url(assets/lora.ttf);
+  font-display: swap;
+}
+#rack,
+#location {
+  display: none;
+}
+#arena[data-mode='training'] :is(.actor, .stats) {
+  display: none;
+}
+[data-mode='training'] #world {
+  background:
+    linear-gradient(#27112242, transparent 23%, transparent 72%, #24102277),
+    url(assets/courtyard.webp) center/100% 100% no-repeat;
+}
+#arena[data-mode='training'] {
+  --size: min(37vw, calc(var(--h) * 0.6), 560px);
+  --gap: min(2.5vw, 36px);
+  --rack: min(24vw, calc(var(--h) * 0.4), 370px);
+  font-family: Lora, Georgia, serif;
+  --gold: #ffd496;
+}
+#arena.opening[data-mode='training'] {
+  --size: min(34vw, calc(var(--h) * 0.55), 500px);
+}
+[data-mode='training']
+  :is(h1, .chapter, button, .tile, .pair, dialog h2, .deck-title, .big-score, #controls button) {
+  font-family: Lora, serif;
+}
+[data-mode='training'] h1 {
+  font-size: clamp(36px, 6.7svh, 76px);
+  letter-spacing: -0.04em;
+  color: #fff2ce;
+  text-shadow:
+    0 3px #804635,
+    0 5px 6px #522031;
+  -webkit-text-stroke: 2px #682e2d;
+}
+[data-mode='training'] #play {
+  top: 50%;
+  left: calc(50% - (var(--size) + var(--gap) + var(--rack)) / 2);
+  transform: translateY(-44%);
+  animation: none;
+}
+[data-mode='training'] .chapter {
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-size: clamp(17px, 2.9svh, 32px);
+  color: #fff1ce;
+  text-shadow:
+    0 2px 2px #471d24,
+    0 0 9px #390f21;
+}
+[data-mode='training'] .chapter:before,
+[data-mode='training'] .chapter:after {
+  width: 9cqw;
+}
+[data-mode='training'] :is(.frame, #rack, dialog) {
+  background: linear-gradient(145deg, #523035, #281827);
+  border: 2px solid #edb47f;
+  box-shadow:
+    0 0 0 3px #341927,
+    0 0 0 4px #a96848,
+    0 9px 0 #2a1019,
+    0 14px 22px #220e2590,
+    inset 0 0 0 4px #381d25,
+    inset 0 0 0 5px #92604a;
+}
+[data-mode='training'] #board {
+  background: #321922;
+  box-shadow: 0 0 0 0.9cqw #321922;
+}
+[data-mode='training'] .tile {
+  font-size: calc(43cqw / var(--cols));
+}
+[data-mode='training'] .tile span {
+  top: -0.6cqw;
+}
+[data-mode='training'] .tile.linked {
+  background: linear-gradient(#a9dda6, #72b490);
+  color: #123c37;
+  box-shadow:
+    inset 0 0.55cqw #cbebbd,
+    inset 0 -1cqw #397068,
+    inset 0 0 0 0.4cqw #599376;
+}
+[data-mode='training'] .tile.east:after {
+  box-shadow:
+    inset 0 0.55cqw #cbebbd,
+    inset 0 -1cqw #397068;
+}
+[data-mode='training'] .tile.south:after {
+  background: linear-gradient(#72b490, #a9dda6);
+  border-color: #599376;
+}
+[data-mode='training'] .tile.wrong,
+[data-mode='training'] .tile.wrong:after {
+  background: #ff8877;
+}
+[data-mode='training'] #rack {
+  display: block;
+  position: absolute;
+  left: calc(50% + (var(--size) + var(--gap) - var(--rack)) / 2);
+  width: var(--rack);
+  top: 52%;
+  transform: translateY(-50%);
+  padding: clamp(16px, 1.6vw, 26px);
+  border-radius: 8px;
+  container-type: inline-size;
+}
+#rack .deck-title {
+  font-size: clamp(16px, 7.6cqw, 24px);
+  margin: 0 0 6cqw;
+  letter-spacing: 0;
+}
+#rack .deck-title strong {
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+#rack #deck {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3cqw;
+}
+#rack .pair {
+  height: clamp(27px, 15cqw, 48px);
+  font-size: clamp(14px, 7.7cqw, 25px);
+  border-color: #bd9064;
+  background: #704238;
+  color: #ffedc5;
+  box-shadow: inset 0 -2px #3f2323;
+}
+#rack .pair.used {
+  color: #bae4c5;
+  background: #30554b;
+  border-color: #6ca38a;
+  text-decoration: line-through;
+}
+#rack .pair.active {
+  border-color: #ffde80;
+  box-shadow: 0 0 0 2px #ffcf65;
+}
+#tally {
+  margin-top: 6cqw;
+  border-top: 1px solid #a17151;
+  padding-top: 5cqw;
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(13px, 5.6cqw, 18px);
+  color: var(--gold);
+}
+#best {
+  color: #ffe6cd;
+}
+#arena.large #rack #deck {
+  grid-template-columns: repeat(4, 1fr);
+}
+#arena.large #rack .pair {
+  height: clamp(25px, 11cqw, 40px);
+  font-size: clamp(12px, 6cqw, 21px);
+}
+[data-mode='training'] :is(header button, #controls button:not(#hint)) {
+  background: linear-gradient(#693838, #3d2229);
+  border-color: #f3b379;
+}
+[data-mode='training'] #status {
+  background: #301b29ea;
+  border: 1px solid #925751;
+  border-radius: 5px;
+  padding: 0.55em 0.9em;
+  font:
+    clamp(14px, 3.6cqw, 20px) / 1.4 Georgia,
+    serif;
+  text-shadow: none;
+  margin: 4cqw -4% 0;
+}
+[data-mode='training'] #controls button:disabled {
+  filter: brightness(0.92);
+  color: #cebcb6;
+}
+[data-mode='training'] #controls {
+  margin-top: 5cqw;
+}
+
+.preview {
+  width: 44%;
+  margin: auto;
+}
+.preview .sprite:before,
+#hero .sprite:before {
+  filter: hue-rotate(var(--hue, 0deg));
+}
+#dyes {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding-block: 10px;
+}
+#dyes .dye {
+  border-radius: 50%;
+  height: 38px;
+  width: 38px;
+  padding: 0;
+  background: var(--ink);
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+#dyes .dye[aria-pressed='true'] {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+#outfit {
+  text-align: center;
+}
+#hero[data-pose] .sprite {
+  animation: none;
+}
+#hero[data-pose] .sprite:before {
+  background-image: url(assets/poses.webp);
+  width: 232%;
+  height: 275%;
+  left: -8%;
+  top: -24%;
+  clip-path: inset(0 50% 50% 0);
+}
+#hero[data-pose='raise'] .sprite:before {
+  left: -120%;
+  clip-path: inset(0 0 50% 50%);
+}
+#hero[data-pose='reach'] .sprite:before {
+  top: -155%;
+  clip-path: inset(50% 50% 0 0);
+}
+#hero[data-pose='slash'] .sprite:before {
+  top: -155%;
+  left: -120%;
+  clip-path: inset(50% 0 0 50%);
+}
+
+#arena[data-mode='duel'] {
+  --landscape: url(assets/bridge.webp);
+}
+#arena[data-rival='1'] {
+  --landscape: url(assets/tempest.webp);
+}
+#arena[data-rival='2'] {
+  --landscape: url(assets/inferno.webp);
+}
+#arena[data-mode='duel'] #world {
+  background-image:
+    linear-gradient(#07071b77, transparent 21%, transparent 65%, #070717dc 90%), var(--landscape);
+}
+#arena[data-mode='duel'][data-phase='play'] {
+  --left: 15%;
+  --right: 45%;
+  --size: min(34vw, calc(var(--h) * 0.6), 560px);
+}
+[data-mode='duel'] #play {
+  top: 50%;
+  right: 4%;
+  transform: translateY(-45%);
+  animation: none;
+}
+[data-mode='duel'][data-phase='play'] #hero {
+  width: min(21vw, 31vh);
+}
+[data-mode='duel'][data-phase='play'] #enemy {
+  width: min(22vw, 33vh);
+}
+[data-mode='duel'] .stats {
+  width: min(22vw, 340px);
+  top: 72%;
+}
+[data-mode='duel'] .stats h2 {
+  font-size: clamp(24px, 2.5vw, 46px);
+}
+[data-mode='duel'] .bar {
+  height: 19px;
+}
+[data-mode='duel'] .count {
+  font-size: clamp(14px, 1.35vw, 22px);
+}
+[data-mode='duel'] #status {
+  font-size: clamp(15px, 3.8cqw, 22px);
+}
+[data-mode='duel'] .chapter {
+  letter-spacing: 0.07em;
+}
+[data-mode='duel'][data-phase='play'] #location {
+  display: block;
+  position: absolute;
+  left: 30%;
+  transform: translateX(-50%);
+  top: 19%;
+  color: var(--ivory);
+  font: clamp(23px, 2.5vw, 48px) Pirata;
+  text-shadow:
+    0 2px 4px #100723,
+    0 0 12px #140924;
+}
+#arena[data-mode='duel'][data-phase='play'] #effects {
+  z-index: 2;
+}
+#arena[data-rival='2'] .monster {
+  --tone: #ff7755;
+}
+#arena[data-rival='1'] .monster {
+  --tone: #bce376;
+}
+@media (max-aspect-ratio: 6/5) {
+  #arena[data-mode='training'],
+  #arena.opening[data-mode='training'] {
+    --size: min(86vw, calc(var(--h) * 0.48), 510px);
+    justify-content: center;
+    padding-top: 7svh;
+    gap: 2.5svh;
+  }
+  #arena[data-mode='training'] #world {
+    background-size:
+      100% 100%,
+      auto 100%;
+    background-position: 25% center;
+  }
+  #arena[data-mode='training'] #play,
+  #arena[data-mode='training'] #rack {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: var(--size);
+    transform: none;
+  }
+  #arena[data-mode='training'] #rack {
+    padding: 13px 16px;
+  }
+  #rack .deck-title {
+    font-size: 16px;
+    margin: 0 0 8px;
+  }
+  #rack .pair,
+  #arena.large #rack .pair {
+    height: clamp(23px, 3.6svh, 38px);
+    font-size: clamp(13px, 4cqw, 18px);
+  }
+  #rack #deck,
+  #arena.large #rack #deck {
+    grid-template-columns: repeat(var(--across), 1fr);
+    gap: 1.4cqw;
+  }
+  #rack #tally {
+    padding-top: 7px;
+    margin-top: 7px;
+    font-size: 13px;
+  }
+  #arena[data-mode='training'] header {
+    top: 0;
+  }
+  #arena[data-mode='training'] h1 {
+    font-size: clamp(25px, 6.5vw, 45px);
+    left: 42%;
+  }
+  [data-mode='training'] .chapter {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  #arena[data-mode='training'] #status {
+    margin: 12px 0 0;
+    font-size: 14px;
+  }
+  #arena[data-mode='training'].large {
+    --size: min(88vw, calc(var(--h) * 0.43), 510px);
+  }
+  #arena[data-mode='duel'][data-phase='play'] {
+    --size: min(88vw, calc(var(--h) * 0.465), 510px);
+    --left: 23%;
+    --right: 77%;
+    --ground: 29%;
+  }
+  #arena[data-mode='duel'][data-phase='play'] #world {
+    background-size:
+      100% 100%,
+      100% 43%;
+    background-image: linear-gradient(transparent 26%, #090918 42%), var(--landscape);
+  }
+  [data-mode='duel'][data-phase='play'] #hero,
+  [data-mode='duel'][data-phase='play'] #enemy {
+    width: min(32vw, 18svh);
+  }
+  [data-mode='duel'] .stats {
+    top: 30%;
+    width: 39%;
+  }
+  [data-mode='duel'] .stats h2 {
+    font-size: clamp(18px, 4.5vw, 30px);
+  }
+  [data-mode='duel'] .bar {
+    height: 10px;
+  }
+  [data-mode='duel'] .count {
+    display: flex;
+    font-size: 12px;
+  }
+  [data-mode='duel'] #play {
+    top: calc(30% + 72px);
+    right: auto;
+    transform: none;
+  }
+  [data-mode='duel'][data-phase='play'] #location {
+    display: none;
+  }
+  #arena[data-mode='duel'] #status {
+    font-size: 14px;
+    margin: 10px 0 0;
+  }
+  #arena:not([data-mode='home']) h1 {
+    left: 42%;
+    font-size: min(7vw, 42px);
+  }
+  #arena nav {
+    gap: 5px;
+  }
+  #arena nav button {
+    width: 32px;
+    height: 34px;
+  }
+}
+@media (max-width: 360px) {
+  #arena:not([data-mode='home']) h1 {
+    left: 39%;
+  }
+  #arena[data-mode='training'] .chapter {
+    font-size: 15px;
+  }
+  #arena nav button {
+    width: 29px;
+  }
+}
