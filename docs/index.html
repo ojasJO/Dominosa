@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#100f21" />
+    <meta
+      name="description"
+      content="Seven guardians. One moonlit bridge. Solve domino puzzles and duel your way to the Hollow King."
+    />
+    <title>Dominosa · The Hollow Crown</title>
+    <link rel="icon" href="assets/blade.svg" />
+    <link rel="preload" href="assets/pirata.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="game.mjs"></script>
+  </head>
+  <body>
+    <svg hidden xmlns="http://www.w3.org/2000/svg">
+      <symbol id="map" viewBox="0 0 24 24">
+        <path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zm7-3v17m6-14v17" />
+      </symbol>
+      <symbol id="volume" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
+      </symbol>
+      <symbol id="silent" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3zm13 1 6 6m-6 0 6-6" />
+      </symbol>
+      <symbol id="undo-icon" viewBox="0 0 24 24">
+        <path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v3" />
+      </symbol>
+      <symbol id="restart" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6" /></symbol>
+      <symbol id="flame" viewBox="0 0 24 24">
+        <path d="M4 14c0-5 5-5 4-11 4 3 6 4 6 9q3-2 3-6 4 4 3 10a8 8 0 0 1-16-2Z" />
+        <path fill="currentColor" d="M9 18q0-2 3-5 0 2 2 3 3 6-3 5z" />
+      </symbol>
+      <symbol id="sword" viewBox="0 0 24 24">
+        <path d="M3 21 8 16m-4-4 8 8m-5-5L18 3l4-1-1 5-11 11M2 19l3 3" />
+      </symbol>
+      <symbol id="skull" viewBox="0 0 24 24">
+        <path d="M8 21v-4Q3 16 3 10a9 8 0 0 1 18 0q0 6-5 7v4zM12 19v2" />
+        <path d="m7 11 2 1m8-1-2 1" stroke-width="3" />
+      </symbol>
+    </svg>
+    <main id="arena">
+      <div id="world"></div>
+      <div id="hero" class="actor"><div class="sprite knight"></div></div>
+      <div id="enemy" class="actor"><div class="sprite warden"></div></div>
+      <canvas id="effects" aria-hidden="true"></canvas>
+      <header>
+        <button id="levels" aria-label="Levels">
+          <svg><use href="#map" /></svg><span>Levels</span>
+        </button>
+        <h1>Dominosa</h1>
+        <nav>
+          <button id="sound" aria-label="Turn on sound">
+            <svg><use href="#silent" /></svg>
+          </button>
+          <button id="help" aria-label="How to play" title="How to play">?</button>
+        </nav>
+      </header>
+      <section class="stats player">
+        <h2>
+          <svg><use href="#sword" /></svg>Oathkeeper
+        </h2>
+        <div class="bar"><i></i></div>
+        <div class="count">Blade <strong></strong></div>
+      </section>
+      <section class="stats monster">
+        <h2>
+          <svg><use href="#skull" /></svg><span></span>
+        </h2>
+        <div class="bar"><i></i></div>
+        <div class="count">Ward <strong></strong></div>
+      </section>
+      <section id="play">
+        <div class="chapter"><span id="level"></span></div>
+        <div class="frame">
+          <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
+          <div id="board" aria-label="Puzzle board"></div>
+          <div class="deck-title">Dominoes <i></i><strong id="progress"></strong></div>
+          <div id="deck" aria-label="Domino tracker"></div>
+        </div>
+        <div id="controls">
+          <button id="undo">
+            <svg><use href="#undo-icon" /></svg>Undo
+          </button>
+          <button id="hint">
+            <svg><use href="#flame" /></svg>Hint
+          </button>
+          <button id="reset">
+            <svg><use href="#restart" /></svg>Reset
+          </button>
+        </div>
+        <div id="status" role="status"></div>
+      </section>
+      <div id="scene" hidden>
+        <article>
+          <div class="chapter" id="scene-label"></div>
+          <h2></h2>
+          <p></p>
+        </article>
+        <div id="taunt"></div>
+        <button id="skip">Skip ›</button>
+      </div>
+      <dialog aria-labelledby="modal-title">
+        <button id="close" aria-label="Close">×</button>
+        <h2 id="modal-title"></h2>
+        <div id="contents"></div>
+      </dialog>
+    </main>
+    <audio id="score" loop preload="none" src="assets/moon.mp3"></audio>
+  </body>
+</html>

@@ -1,51 +1,49 @@
-# Dominosa Solver: Architectural Prototype (Phase 1)
+# Dominosa · The Hollow Crown
 
-**A deterministic constraint-satisfaction engine for the Dominosa logic puzzle, built on a custom pointer-based graph architecture.**
+**[Play Dominosa on GitHub Pages](https://ojasjo.github.io/Dominosa/)**
 
----  
+Seven guardians stand between you and the Hollow Crown. Break their wards by finding every domino hidden in a grid of numbers. Each guardian changes the order in which you can play.
 
-## Executive Summary
+[![The Oathkeeper faces the Bone Warden on a moonlit bridge](preview.jpg)](https://ojasjo.github.io/Dominosa/)
 
-This project is a focused algorithmic study of the **Dominosa** (Solitaire Dominoes) puzzle, implemented using a logic-first, deterministic approach. Unlike conventional solvers that depend on external graph or tiling libraries, this system is constructed entirely from first principles to ensure transparency, controllability, and rigor in logical reasoning.
+## How to play
 
-The solver models Dominosa as a constrained placement problem analogous to **Exact Cover**, implemented atop a bespoke graph abstraction (`Node`, `Edge`, and adjacency structures). Phase 1 is intentionally limited to **pure deductive heuristics**, explicitly avoiding backtracking, recursion, or probabilistic search, in order to evaluate the practical limits of deterministic inference.
+1. Tap two neighboring tiles or drag from one to the other. Pairs run horizontally or vertically.
+2. Use each domino exactly once. A 1–2 is the same as a 2–1. Tap a placed domino to pick it up.
+3. Select a pair in the tracker to see possible locations. Dimmed pairs unlock as you satisfy the guardian’s rule.
+4. Cover the board to strike the finishing blow. Earn a star by winning without hints.
 
----
+Your progress stays in this browser. Revisit a defeated guardian through **Levels** for a fresh puzzle.
 
-## Technical Stack
+Use the arrow keys to move between tiles, Enter to select, Z to undo, H for a hint, and Escape to clear a selection or skip a cutscene. Sound is opt-in.
 
-- **Core Language:** Python 3.10+  
-  (Dataclasses, static type hints, structured modules)
-- **Data Structures:**  
-  Custom doubly-linked grid graph (no third-party graph libraries)
-- **Numerical Operations:**  
-  NumPy for constant-time coordinate arithmetic
-- **Visualization:**  
-  PyQt6 with a custom-painted QWidget for real-time logical state rendering
+## Run locally
 
----
+The browser game is plain HTML, CSS, and JavaScript. From the project root, run
 
-## Algorithmic Approach (Phase 1)
+```sh
+python -m http.server 8000 --directory docs
+```
 
-The solver operates as a multi-pass deterministic inference engine. Each pass applies increasingly restrictive constraints until no further deductions are possible.
+Open [localhost:8000](http://localhost:8000). GitHub Pages serves the same files from `main` under `/docs`.
 
-### 1. Global Uniqueness Constraint
-- Maintains a global frequency map of all remaining domino pairs (the “bone pile”).
-- If a specific domino value pair (e.g., `1–6`) can legally occupy only a single position on the board, that placement is forced.
+Run the puzzle tests with Node.js 20 or later.
 
-### 2. Local Isolation Constraint
-- Evaluates individual grid nodes.
-- If a cell has exactly one remaining valid adjacent neighbor (`Active Degree == 1`), the corresponding bond is forced.
+```sh
+node --test tests/puzzles.test.mjs
+```
 
-### 3. Constraint Propagation
-- Every forced placement triggers a cascade:
-  - Adjacent edges are invalidated.
-  - Affected nodes update their available degrees.
-  - The global frequency map is reduced.
-- This propagation may unlock new global or local forced moves in subsequent passes.
+The [generator](docs/puzzle.mjs) checks each board for a unique solution using exact cover. The [campaign](docs/campaign.mjs) groups dominoes by placement priority, so the guardians change the deductions you make first while preserving that solution.
 
-The solver iterates these steps until it reaches a fixed point or no further deterministic moves are available.
+## Original desktop project
 
----
+The Python and PyQt6 game, including the strategy comparisons and computer duels, remains in the repository root. See the [original prototype notes](PROTOTYPE.md) for its history.
 
+```sh
+python -m pip install PyQt6
+python main.py
+```
 
+## Credits
+
+Dominosa is a traditional domino logic puzzle. The browser edition uses original AI-generated pixel art and an instrumental score. [Pirata One](docs/assets/pirataone-LICENSE.txt) and [Cinzel](docs/assets/cinzel-LICENSE.txt) are bundled under the SIL Open Font License.
