@@ -44,6 +44,6 @@ for (const stage of stages)
     assert.deepEqual(game.open(moves), [])
   })
 test('hint identifies a legal placement that blocks completion', () => {
-  const game = encounter(stages[0])
+  const game = encounter(stages.find((stage) => stage.art === 'warden' && stage.max === 3))
   assert.deepEqual(game.hint([[6, 7]]), { move: [6, 7], remove: true })
 })

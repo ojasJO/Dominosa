@@ -2,6 +2,27 @@ import { generate, pairId } from './puzzle.mjs'
 
 export const stages = [
   {
+    name: 'First Steel',
+    art: 'warden',
+    max: 2,
+    seed: 0,
+    given: 2,
+    color: '#ffb864',
+    spell: 'First lesson',
+    rule: 'Join two neighboring numbers. Use each pair once.',
+    line: 'Two bonds are sealed. Four are yours.',
+  },
+  {
+    name: 'Trial of Mist',
+    art: 'wraith',
+    max: 2,
+    seed: 5,
+    color: '#4be6ed',
+    spell: 'Second lesson',
+    rule: 'Find all six pairs on your own, or use Reveal.',
+    line: 'Look for a pair that can only fit once.',
+  },
+  {
     name: 'Bone Warden',
     art: 'warden',
     max: 3,
