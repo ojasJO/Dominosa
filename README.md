@@ -2,33 +2,53 @@
 
 **[Play Dominosa on GitHub Pages](https://ojasjo.github.io/Dominosa/)**
 
-Learn the puzzle in **Training**, then face a rival in **Duel**. Both modes start with the same move. Tap two neighboring tiles or drag between them to claim a domino. A 1–2 and a 2–1 count as the same pair.
+Learn to spot dominoes in a mountain courtyard. Then put those skills to work in a duel, where the pair you leave behind can be just as important as the one you take.
 
-[![Choose Training or Duel on the moonlit bridge](preview.jpg)](https://ojasjo.github.io/Dominosa/)
+[![The Oathkeeper lands a Flame arc on the Hollow King at Cinder Keep. The shared board shows both players’ claims and the health bars show the damage.](preview.jpg)](https://ojasjo.github.io/Dominosa/)
+
+| Training · Board and domino rack | Armory · Knight colors and rewards |
+| :---: | :---: |
+| ![Autumn path with six of fifteen pairs found and 600 points earned](screenshots/training.jpg) | ![The Amethyst cloak equipped with Sunrise still locked](screenshots/armory.jpg) |
 
 ## Training
 
-Cover the board using every pair exactly once. Pairs run across or down. Tap a domino to take it back, or select a pair in the tracker to highlight possible locations.
+Start with six tiles and three dominoes. Tap two neighboring tiles or drag between them to claim a pair. Pairs run across or down. A 1–2 and a 2–1 count as the same domino. Cover the board using every pair exactly once.
 
-Start on a 4×3 board with two dominoes already in place. After two lessons, each of the seven guardians sets a new rule for the order of play. Earn 100 points for each new pair. A finish without hints earns 250 extra points, or 500 if you never took a pair back. Each hint costs 75 points.
+The rack tracks your pairs. Select a domino to highlight possible locations, or tap a placed pair to lift it. Later trials ask you to place certain pairs first, such as doubles or pairs with odd sums.
 
-| Clear | Reward | Effect |
-| --- | --- | --- |
-| Trial 1 | Reveal | Place one correct pair or lift a mistake for free on each board. |
-| Trial 2 | Guard | Block up to two damage once per duel. |
-| Trial 4 | Second sight | Get two uses of Reveal per board. |
-| Trial 6 | Smite | Add two damage to one strike per duel. |
-| Trial 9 | Crown of dawn | Give the Oathkeeper a golden aura. |
+Earn 100 points per pair. Finish without hints for a 250-point bonus, or 500 if you never took a pair back. Each hint costs 75 points.
 
 ## Duel
 
-Take turns with a computer opponent. Claimed dominoes stay on the board. Each move deals one damage, doubles add one, and matching either number from the last move adds one more. If your opponent takes 1–2, answering with 2–2 deals three damage.
+Take turns with a computer rival. Each move is permanent and deals one damage. Doubles add one, and matching a number from the last move adds one more. If your rival takes 1–2, answering with 2–2 deals three damage before upgrades.
 
-When neither side can play, the higher damage total wins. The last strike breaks a tie. Choose the Bone Warden for a first match, the Briar Stag for an opponent that hunts bonuses, or the Hollow King for one that plans ahead.
+![The knight uses Smite in Stormwood, then the Briar Stag counters](screenshots/duel.gif)
 
-Both modes save in this browser. Use **Menu** to switch modes or replay a trial on a fresh board.
+Win by dropping your rival to zero HP. If the board locks first, whoever has more health wins. The last strike breaks a tie.
 
-Use the arrow keys to move between tiles, Enter to select, Z to undo, H for a hint, and Escape to clear a selection or skip a cutscene. Sound is opt-in.
+| Arena | Rival | Starting HP each |
+| --- | --- | ---: |
+| Moonlit Bridge | Bone Warden · Easy | 8 |
+| Stormwood | Briar Stag · Normal | 11 |
+| Cinder Keep | Hollow King · Hard | 13 |
+
+## Trial rewards
+
+Open the **Armory** with the sword button to change colors or see your next reward. Guard and Smite each work once per duel. Tap to arm or cancel them before placing a domino.
+
+| Trial | Reward | Effect |
+| --- | --- | --- |
+| 1 | Sapphire | Blue cloak |
+| 2 | Guard | Block up to two damage on the next enemy hit |
+| 3 | Jade | Green cloak |
+| 4 | Amethyst | Violet cloak |
+| 5 | Flame arc | Doubles deal one extra damage |
+| 6 | Smite | Leap into a strike for two extra damage |
+| 7 | Sunrise | Golden cloak |
+| 8 | Crosscut | Counters deal one extra damage |
+| 9 | Crown of dawn | Golden aura |
+
+Both modes save in your browser. Use **Menu** to switch modes or replay a trial. Use the arrow keys to move between tiles, Enter to select, and Escape to clear a selection or skip a cutscene. In training, Z undoes a move and H gives a hint. Sound is opt-in.
 
 ## Run locally
 
@@ -46,7 +66,7 @@ Run the puzzle tests with Node.js 20 or later.
 node --test
 ```
 
-The [generator](docs/puzzle.mjs) checks each board for a unique solution using exact cover. The [campaign](docs/campaign.mjs) groups dominoes by placement priority, so the guardians change the deductions you make first while preserving that solution.
+The [generator](docs/puzzle.mjs) checks each board for a unique solution using exact cover. The [campaign](docs/campaign.mjs) groups dominoes by placement priority, so each trial can change the order of play while preserving that solution.
 
 ## Original desktop project
 
@@ -59,4 +79,4 @@ python main.py
 
 ## Credits
 
-Dominosa is a traditional domino logic puzzle. The browser edition uses original AI-generated pixel art and an instrumental score. [Pirata One](docs/assets/pirataone-LICENSE.txt) and [Cinzel](docs/assets/cinzel-LICENSE.txt) are bundled under the SIL Open Font License.
+Dominosa is a traditional domino logic puzzle. The browser edition uses original AI-generated pixel art and an instrumental score. [Lora](docs/assets/lora-LICENSE.txt), [Pirata One](docs/assets/pirataone-LICENSE.txt), and [Cinzel](docs/assets/cinzel-LICENSE.txt) are bundled under the SIL Open Font License.
