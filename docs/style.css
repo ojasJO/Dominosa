@@ -88,7 +88,7 @@ p {
       #070717dc 85%,
       #070717 100%
     ),
-    url(assets/bridge.png) center/100% 100% no-repeat;
+    url(assets/bridge.webp) center/100% 100% no-repeat;
 }
 #effects {
   z-index: 2;
@@ -115,6 +115,7 @@ nav,
 }
 header button,
 #controls button,
+#skills button,
 dialog button,
 #skip {
   border: 1px solid var(--outline);
@@ -541,7 +542,7 @@ button:enabled:active {
 .sprite:before {
   content: '';
   position: absolute;
-  background: url(assets/duel.png) 0 0 /100% 100%;
+  background: url(assets/duel.webp) 0 0 /100% 100%;
   image-rendering: pixelated;
   width: var(--sw);
   height: var(--sh);
@@ -585,7 +586,7 @@ button:enabled:active {
 .wolf:before,
 .stag:before,
 .seraph:before {
-  background-image: url(assets/foes.png);
+  background-image: url(assets/foes.webp);
 }
 .wraith,
 .wolf,
@@ -802,7 +803,7 @@ dialog strong {
     background-size:
       100% 100%,
       100% 43%;
-    background-image: linear-gradient(transparent 27%, #090918 42%), url(assets/bridge.png);
+    background-image: linear-gradient(transparent 27%, #090918 42%), url(assets/bridge.webp);
   }
   .actor,
   #enemy {

@@ -6,12 +6,13 @@
     <meta name="theme-color" content="#100f21" />
     <meta
       name="description"
-      content="Seven guardians. One moonlit bridge. Solve domino puzzles and duel your way to the Hollow King."
+      content="Learn Dominosa in nine trials, earn new abilities and face three rivals in turn-based domino duels."
     />
     <title>Dominosa · The Hollow Crown</title>
     <link rel="icon" href="assets/blade.svg" />
     <link rel="preload" href="assets/pirata.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="modes.css" />
     <script type="module" src="game.mjs"></script>
   </head>
   <body>
@@ -41,14 +42,14 @@
         <path d="m7 11 2 1m8-1-2 1" stroke-width="3" />
       </symbol>
     </svg>
-    <main id="arena">
+    <main id="arena" data-mode="home" data-phase="play">
       <div id="world"></div>
       <div id="hero" class="actor"><div class="sprite knight"></div></div>
       <div id="enemy" class="actor"><div class="sprite warden"></div></div>
       <canvas id="effects" aria-hidden="true"></canvas>
       <header>
-        <button id="levels" aria-label="Levels">
-          <svg><use href="#map" /></svg><span>Levels</span>
+        <button id="levels" aria-label="Menu">
+          <svg><use href="#map" /></svg><span>Menu</span>
         </button>
         <h1>Dominosa</h1>
         <nav>
@@ -58,26 +59,50 @@
           <button id="help" aria-label="How to play" title="How to play">?</button>
         </nav>
       </header>
+      <section id="home">
+        <div class="chapter">The Hollow Crown</div>
+        <div class="paths">
+          <button id="training">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M5 11 24 4l19 7v12q-1 13-19 21Q6 36 5 23Z" />
+              <path d="m24 10 4 6-2 11h-4l-2-11zM17 27h14m-7 1v7m-2 0h4" />
+            </svg>
+            <span>Training<small id="training-note"></small></span><b>›</b>
+          </button>
+          <button id="duel">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path
+                d="m20 24-13-12-2-7 7 2 12 13m5 5 6 6-4 4-6-6m2 10 12-12m-6 6 9 9m-3 1 4-4M13 31 36 7l7-2-2 7-24 23zM9 27l12 12m-6-6-9 9m3 1-4-4"
+              />
+            </svg>
+            <span>Duel<small id="duel-note"></small></span><b>›</b>
+          </button>
+        </div>
+        <div id="rank"></div>
+        <div id="record"></div>
+      </section>
       <section class="stats player">
         <h2>
           <svg><use href="#sword" /></svg>Oathkeeper
         </h2>
         <div class="bar"><i></i></div>
-        <div class="count">Blade <strong></strong></div>
+        <div class="count"><span>Blade</span><strong></strong></div>
       </section>
       <section class="stats monster">
         <h2>
           <svg><use href="#skull" /></svg><span></span>
         </h2>
         <div class="bar"><i></i></div>
-        <div class="count">Ward <strong></strong></div>
+        <div class="count"><span>Ward</span><strong></strong></div>
       </section>
       <section id="play">
         <div class="chapter"><span id="level"></span></div>
         <div class="frame">
           <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
           <div id="board" aria-label="Puzzle board"></div>
-          <div class="deck-title">Dominoes <i></i><strong id="progress"></strong></div>
+          <div class="deck-title">
+            <span id="points"></span><i></i><strong id="progress"></strong>
+          </div>
           <div id="deck" aria-label="Domino tracker"></div>
         </div>
         <div id="controls">
@@ -87,9 +112,15 @@
           <button id="hint">
             <svg><use href="#flame" /></svg>Hint
           </button>
+          <button id="reveal" hidden>Reveal</button>
           <button id="reset">
             <svg><use href="#restart" /></svg>Reset
           </button>
+        </div>
+        <div id="skills" hidden>
+          <button id="guard">Guard</button>
+          <button id="smite">Smite</button>
+          <button id="rules">Rules</button>
         </div>
         <div id="status" role="status"></div>
       </section>

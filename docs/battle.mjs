@@ -29,8 +29,9 @@ document.addEventListener('pointerdown', () => {
 
 // Short percussive hits, with downward pitch envelopes for weight.
 export function hit(pitch = 500, length = 0.12, type = 'sine') {
-  if (!sound || !window.AudioContext) return
+  if (!sound || document.hidden || !window.AudioContext) return
   context ??= new AudioContext()
+  if (context.state === 'suspended') context.resume().catch(() => {})
   const t = context.currentTime
   const osc = context.createOscillator()
   const gain = context.createGain()
@@ -43,6 +44,38 @@ export function hit(pitch = 500, length = 0.12, type = 'sine') {
   osc.connect(gain).connect(context.destination)
   osc.start()
   osc.stop(t + length)
+}
+// A short rush of air leads into the impact. Inharmonic partials ring
+// longer on a successful block, so it sounds different from a sword hit.
+function steel(blocked) {
+  if (!sound || document.hidden || !context) return
+  const t = context.currentTime
+  const noise = context.createBuffer(1, Math.round(context.sampleRate * 0.18), context.sampleRate)
+  const samples = noise.getChannelData(0)
+  for (let i = 0; i < samples.length; i++)
+    samples[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / samples.length)
+  const blade = context.createBufferSource()
+  blade.buffer = noise
+  const band = context.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.setValueAtTime(550, t)
+  band.frequency.exponentialRampToValueAtTime(3900, t + 0.15)
+  const air = context.createGain()
+  air.gain.value = 0.15
+  blade.connect(band).connect(air).connect(context.destination)
+  blade.start(t)
+  for (const frequency of [1170, 1915, 3077]) {
+    const ring = context.createOscillator()
+    ring.frequency.value = frequency * (blocked ? 1.13 : 1)
+    const amp = context.createGain()
+    const end = t + (blocked ? 0.63 : 0.32)
+    amp.gain.setValueAtTime(0.001, t + 0.1)
+    amp.gain.exponentialRampToValueAtTime(0.032, t + 0.104)
+    amp.gain.exponentialRampToValueAtTime(0.0001, end)
+    ring.connect(amp).connect(context.destination)
+    ring.start(t + 0.1)
+    ring.stop(end)
+  }
 }
 function bounds(actor) {
   const { left, top, width, height } = actor.getBoundingClientRect()
@@ -72,6 +105,45 @@ export function damage() {
     [{ translate: '0' }, { translate: '9px', filter: 'brightness(2)' }, { translate: '0' }],
     { duration: 220 },
   )
+}
+export function clash(enemy, points) {
+  const attacker = enemy ? foe : hero
+  const target = enemy ? hero : foe
+  const sign = enemy ? -1 : 1
+  hit(enemy ? 175 : 375, 0.28, 'triangle')
+  steel(points === 0)
+  if (reduce.matches) return
+  const distance = sign * Math.min(58, arena.clientWidth * 0.046)
+  attacker.animate(
+    [
+      { translate: '0' },
+      { translate: distance + 'px -9px', rotate: sign * 7 + 'deg', offset: 0.33 },
+      { translate: '0' },
+    ],
+    { duration: 420 },
+  )
+  target.animate(
+    [
+      { translate: '0' },
+      { translate: distance * 0.42 + 'px', filter: 'brightness(2.4)' },
+      { translate: '0' },
+    ],
+    { duration: 280, delay: 100 },
+  )
+  burst(bounds(target), points ? '#ff9a54' : '#6fe8f0', 40 + points * 12, 235)
+  const text = document.createElement('span')
+  text.className = 'impact'
+  text.textContent = points ? '−' + points : 'Blocked'
+  target.append(text)
+  text.animate(
+    [
+      { opacity: 0, translate: '0 24px' },
+      { opacity: 1, offset: 0.18 },
+      { opacity: 1, offset: 0.68 },
+      { opacity: 0, translate: '0 -18px' },
+    ],
+    { duration: 840 },
+  ).onfinish = () => text.remove()
 }
 function paint(t) {
   const dt = Math.min(0.05, (t - last) / 1000)
@@ -183,13 +255,19 @@ function spell(stage, target, ms, power) {
 
 // A charged ward closes around the enemy. On victory, the knight dashes
 // across the bridge and cuts an arc through the ward on the impact frame.
-export function cinematic(stage, victory, done) {
+export function cinematic(stage, victory, done, defeat = false) {
+  const attacker = defeat ? foe : hero
+  const defender = defeat ? hero : foe
   const phase = victory ? 'victory' : 'intro'
   arena.dataset.phase = phase
   arena.style.setProperty('--spell', stage.color)
   scene.hidden = false
-  scene.querySelector('#scene-label').textContent = victory ? 'Ward broken' : stage.spell
-  scene.querySelector('h2').textContent = victory ? 'Vanquished' : stage.name
+  scene.querySelector('#scene-label').textContent = victory
+    ? arena.dataset.mode === 'duel'
+      ? 'Final strike'
+      : 'Ward broken'
+    : stage.spell
+  scene.querySelector('h2').textContent = victory ? (defeat ? 'Fallen' : 'Vanquished') : stage.name
   scene.querySelector('p').textContent = victory ? '' : stage.rule
   scene.querySelector('#taunt').textContent = victory ? '' : '“' + stage.line + '”'
   scene.querySelector('article').hidden = victory
@@ -199,13 +277,13 @@ export function cinematic(stage, victory, done) {
   let struck = false
   if (!reduce.matches) {
     if (victory) {
-      const distance = bounds(foe).x - bounds(hero).x
+      const distance = bounds(defender).x - bounds(attacker).x
       anims.push(
-        hero.animate(
+        attacker.animate(
           [
             { translate: '0', offset: 0 },
-            { translate: '-3vw', rotate: '-6deg', offset: 0.25 },
-            { translate: distance * 0.8 + 'px', rotate: '13deg', offset: 0.53 },
+            { translate: defeat ? '3vw' : '-3vw', rotate: defeat ? '6deg' : '-6deg', offset: 0.25 },
+            { translate: distance * 0.8 + 'px', rotate: defeat ? '-13deg' : '13deg', offset: 0.53 },
             { translate: distance * 0.84 + 'px', rotate: '0deg', offset: 0.78 },
             { translate: distance * 0.67 + 'px', offset: 1 },
           ],
@@ -242,7 +320,7 @@ export function cinematic(stage, victory, done) {
     finish,
     frame(t) {
       const ms = Math.max(0, t - start)
-      const target = bounds(foe)
+      const target = bounds(defender)
       if (!victory) {
         const power = Math.min(1, ms / 700, Math.max(0, (2450 - ms) / 700))
         spell(stage, target, ms, power)
@@ -257,13 +335,18 @@ export function cinematic(stage, victory, done) {
           struck = true
           burst(target, stage.color, 180, 420)
           hit(170, 0.7, 'triangle')
+          steel(false)
           hit(1200, 0.17)
           anims.push(
-            foe.animate(
+            defender.animate(
               [
                 { filter: 'brightness(4)' },
-                { translate: '4vw', opacity: 1, offset: 0.25 },
-                { translate: '5vw 2vh', opacity: 0, clipPath: 'inset(95% 0 0 0)' },
+                { translate: defeat ? '-4vw' : '4vw', opacity: 1, offset: 0.25 },
+                {
+                  translate: defeat ? '-5vw 2vh' : '5vw 2vh',
+                  opacity: 0,
+                  clipPath: 'inset(95% 0 0 0)',
+                },
               ],
               { duration: 700, fill: 'forwards' },
             ),
@@ -271,6 +354,10 @@ export function cinematic(stage, victory, done) {
         }
         if (p < 1) {
           ctx.save()
+          if (defeat) {
+            ctx.translate(target.x * 2, 0)
+            ctx.scale(-1, 1)
+          }
           ctx.shadowBlur = 24
           ctx.shadowColor = '#65ddff'
           ctx.globalAlpha = 1 - p
@@ -278,7 +365,7 @@ export function cinematic(stage, victory, done) {
           arc(
             { ...target, x: target.x - target.r * 0.85 },
             target.r * 1.34,
-            '#a1faff',
+            defeat ? '#ff9581' : '#a1faff',
             -1.8,
             angle,
             23 * (1 - p),

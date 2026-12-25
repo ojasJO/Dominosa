@@ -1,0 +1,316 @@
+#arena[data-mode='home'] :is(#play, .stats),
+#arena:not([data-mode='home']) #home {
+  display: none;
+}
+[data-mode='home'] h1 {
+  top: calc(var(--h) * 0.105);
+  font-size: min(11vw, calc(var(--h) * 0.16));
+  animation: shine 4s ease-in-out infinite;
+}
+@keyframes shine {
+  50% {
+    filter: drop-shadow(0 0 12px #ffdb823d);
+  }
+}
+#home {
+  position: absolute;
+  top: 29%;
+  width: min(37vw, calc(var(--h) * 0.52), 520px);
+  text-align: center;
+  container-type: inline-size;
+  z-index: 1;
+}
+#home .chapter {
+  white-space: nowrap;
+  font-size: 4.1cqw;
+  margin-bottom: 11cqw;
+  text-shadow:
+    0 2px 3px #070416,
+    0 0 10px #000;
+}
+#home .chapter:before,
+#home .chapter:after {
+  width: 13cqw;
+}
+.paths {
+  display: grid;
+  gap: 4.5cqw;
+  animation: enter 0.45s;
+}
+.paths button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 4cqw 6cqw;
+  gap: 5cqw;
+  background: linear-gradient(100deg, #272644, #18162bf7 80%);
+  border: 1px solid #b79059;
+  box-shadow:
+    0 0 0 3px #110e1f,
+    0 0 0 4px #7d5e47,
+    0 7px 0 #100d1c,
+    0 11px 24px #08031691,
+    inset 0 0 0 4px #151328,
+    inset 0 0 0 5px #c8a76544;
+  color: #ffebc4;
+  border-radius: 5px;
+  font: 9cqw/1 Pirata;
+  transition:
+    translate 0.2s,
+    filter 0.2s;
+}
+.paths button:hover,
+.paths button:focus-visible {
+  translate: 0 -3px;
+  filter: brightness(1.18);
+}
+.paths svg {
+  width: 12cqw;
+  height: 12cqw;
+  color: var(--gold);
+  filter: drop-shadow(0 2px 1px #150d25);
+}
+.paths b {
+  margin-left: auto;
+  font: 9cqw/1 Georgia;
+  color: var(--gold);
+}
+.paths small {
+  display: block;
+  font: 3.65cqw/1.4 Cinzel;
+  margin-top: 1cqw;
+  color: #e2ddff;
+}
+#training {
+  background: linear-gradient(115deg, #ffde91, #e7ad5d);
+  color: #291a25;
+  box-shadow:
+    0 0 0 3px #281929,
+    0 0 0 4px #d6985a,
+    0 7px 0 #382229,
+    0 13px 24px #29102978,
+    inset 0 0 0 4px #ffdc95,
+    inset 0 0 0 5px #935033;
+}
+#training :is(small, svg, b) {
+  color: #542b27;
+  filter: none;
+}
+#rank,
+#record {
+  text-shadow:
+    0 2px 2px #060415,
+    0 0 8px #060415;
+}
+#rank {
+  margin: 12cqw 0 1cqw;
+  letter-spacing: 0.11em;
+  font: 5cqw Cinzel;
+  color: var(--gold);
+}
+#record {
+  font-size: 4.15cqw;
+  color: #ddd9ee;
+}
+#arena[data-mode='home'] .actor {
+  width: min(25vw, 39vh);
+}
+#arena[data-mode='home'] #enemy {
+  width: min(27vw, 43vh);
+}
+#arena.crowned #hero .sprite {
+  filter: drop-shadow(0 0 5px #ffe890) drop-shadow(0 0 14px #ff9b297a);
+}
+#points {
+  color: #ffe3aa;
+}
+.big-score {
+  font: 44px Pirata;
+  color: var(--gold);
+}
+.reward {
+  padding: 12px;
+  border: 1px solid #8d6b49;
+  background: #302538;
+}
+#contents button.rival {
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  padding: 12px 15px;
+  gap: 4px;
+  color: var(--gold);
+}
+#contents button.rival small {
+  color: #fff1cf;
+}
+#contents button[data-level] {
+  padding-inline: 10px;
+}
+#controls:has(#reveal:not([hidden])) {
+  gap: 2cqw;
+}
+#controls:has(#reveal:not([hidden])) button {
+  font-size: max(11px, 3.15cqw);
+}
+#controls:has(#reveal:not([hidden])) svg {
+  display: none;
+}
+#reveal {
+  color: #9efaff;
+  border-color: #499397;
+}
+#skills {
+  display: flex;
+  gap: 2cqw;
+  width: 100%;
+  margin-top: 5cqw;
+}
+#skills button {
+  flex: 1;
+  font-size: max(11px, 3.3cqw);
+  padding-inline: 1cqw;
+  height: 10.4cqw;
+  min-height: 34px;
+}
+#skills button:disabled {
+  color: #c6bdd2;
+  border-color: #514667;
+}
+#skills button[aria-pressed='true'] {
+  background: #196570;
+  color: #c5fffc;
+}
+#skills #rules {
+  flex: 0.65;
+  color: var(--gold);
+}
+.tile.given {
+  filter: saturate(0.55);
+}
+.tile.guide:not(.selected) {
+  outline: 3px solid #ffe278;
+  box-shadow:
+    inset 0 -1cqw #ad6628,
+    inset 0 0 4cqw #ffbf36,
+    0 0 4cqw #ffba53;
+  animation: pulse 0.95s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.guide:not(.selected),
+  .tile.target,
+  .paths,
+  [data-mode='home'] h1 {
+    animation: none;
+  }
+}
+.tile.rival-tile {
+  background: linear-gradient(#ffa184, #dd655b);
+  color: #39162b;
+  text-shadow: 0 1px #ffb491;
+  box-shadow:
+    inset 0 0.55cqw #ffc6a4,
+    inset 0 -1cqw #8d3247,
+    inset 0 0 0 0.4cqw #ca5654;
+}
+.tile.rival-tile.east:after {
+  box-shadow:
+    inset 0 0.55cqw #ffc6a4,
+    inset 0 -1cqw #8d3247;
+}
+.tile.rival-tile.south:after {
+  background: linear-gradient(#dd655b, #ffa184);
+  border-color: #ca5654;
+}
+.pair.theirs {
+  color: #ffaca5;
+  background: #4a2333;
+  border-color: #ad4546;
+}
+.pair.bonus {
+  color: #ffda7d;
+  border-color: #c69a4c;
+}
+.tile.target {
+  background: #ff9981;
+  outline: 3px solid #f35448;
+  animation: pulse 0.4s ease-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    filter: brightness(1.27);
+  }
+}
+.tile.candidate {
+  outline: 2px solid #f8c968;
+}
+.tile.candidate:before {
+  content: attr(data-damage);
+  position: absolute;
+  top: -0.9cqw;
+  right: -0.65cqw;
+  z-index: 3;
+  padding: 0.45cqw 0.8cqw;
+  background: #232039;
+  color: #ffdb8d;
+  border: 1px solid #e6b749;
+  border-radius: 3px;
+  font: bold max(11px, 3cqw) Georgia;
+  text-shadow: none;
+}
+.impact {
+  position: absolute;
+  top: -12%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font: clamp(27px, 4vw, 62px) Pirata;
+  color: #ffdb93;
+  text-shadow:
+    0 3px 1px #120923,
+    0 0 4px #120923;
+  -webkit-text-stroke: 4px #230e22;
+  paint-order: stroke fill;
+}
+@media (max-aspect-ratio: 6/5) {
+  #arena[data-mode='home'] {
+    --ground: 43%;
+  }
+  #arena[data-mode='home'] #world {
+    background-size:
+      100% 100%,
+      100% 64%;
+    background-image: linear-gradient(transparent 40%, #090918 64%), url(assets/bridge.webp);
+  }
+  #arena[data-mode='home'] h1 {
+    top: calc(var(--h) * 0.095);
+    font-size: min(17vw, 10svh);
+  }
+  #arena[data-mode='home'] .actor,
+  #arena[data-mode='home'] #enemy {
+    width: min(37vw, 23svh);
+  }
+  #home {
+    top: 20%;
+    width: min(81vw, calc(var(--h) * 0.435));
+  }
+  #home .chapter {
+    margin: 0;
+  }
+  .paths {
+    margin-top: calc(var(--h) * 0.26);
+  }
+  #rank {
+    margin-top: 8cqw;
+  }
+  #contents button[data-level],
+  #contents button.rival {
+    font-size: 13px;
+  }
+  dialog {
+    padding: 22px;
+  }
+  #contents button[data-level] small {
+    font-size: 12px;
+  }
+}

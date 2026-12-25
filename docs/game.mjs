@@ -1,41 +1,102 @@
 import { stages, encounter } from './campaign.mjs'
 import { adjacent } from './puzzle.mjs'
-import { setSound, hit, damage, cinematic } from './battle.mjs'
+import { setSound, hit, damage, cinematic, clash } from './battle.mjs'
+import { ranks, score, profile, charges, rewards } from './progress.mjs'
+import { rivals, newDuel, play, chooseMove, strike, legalMoves } from './duel.mjs'
 
 const $ = (selector) => document.querySelector(selector)
 const arena = $('#arena'),
   board = $('#board'),
   dialog = $('dialog')
 const key = 'dominosa.crown.v1'
-const save = { level: 0, cleared: 0, games: {}, sound: false, medals: [] }
+let previous
 try {
-  Object.assign(save, JSON.parse(localStorage.getItem(key)))
+  previous = JSON.parse(localStorage.getItem(key))
 } catch {}
+const save = profile(previous)
 function persist() {
   try {
     localStorage.setItem(key, JSON.stringify(save))
   } catch {}
 }
-let stage, game, state, selected, focusPair, clue, pointer, timer
-let past = []
+
+let stage, game, state, selected, focusPair, clue, pointer, timer, turnTimer
+let past = [],
+  given = [],
+  duel = false
+const seed = () => Math.floor(Math.random() * 4294967296)
+const aiTurn = () => duel && state.moves.length % 2 === 1
+const rank = () => 'Lv. ' + (save.cleared + 1) + ' · ' + ranks[save.cleared]
+const changeMode = (mode) => {
+  clearTimeout(turnTimer)
+  clearTimeout(timer)
+  clear()
+  close()
+  past = []
+  given = []
+  duel = mode === 'duel'
+  arena.dataset.mode = mode
+  arena.dataset.phase = 'play'
+  arena.classList.toggle('crowned', save.cleared === stages.length)
+  $('#controls').hidden = duel
+  $('#skills').hidden = !duel
+}
+function home() {
+  changeMode('home')
+  $('#enemy .sprite').className = 'sprite king'
+  $('#training-note').textContent = save.games[save.level]
+    ? 'Resume trial ' + digits(save.level + 1)
+    : save.cleared === stages.length
+      ? 'Replay the trials'
+      : 'Solo · Trial ' + digits(save.level + 1) + ' of ' + stages.length
+  $('#duel-note').textContent = save.duel
+    ? 'Resume vs ' + rivals[save.duel.rival].stage.name
+    : 'Turn-based · vs AI'
+  $('#rank').textContent = rank()
+  const next = Object.keys(rewards).find((n) => n > save.cleared)
+  $('#record').textContent =
+    !save.wins && !save.losses && next
+      ? 'Clear trial ' + digits(next) + ' to unlock ' + rewards[next][0] + '.'
+      : save.wins + 'W  ·  ' + save.losses + 'L  ·  Streak ' + save.streak
+}
+
 const digits = (i) => String(i).padStart(2, '0')
 const label = (k) => Math.floor(k / 10) + '–' + (k % 10)
 const cellAt = (i) => board.children[i]
 const pairAt = (i) => state.moves.find((m) => m.includes(i))
-const inPlay = () => arena.dataset.phase === 'play' && !dialog.open
+const inPlay = () =>
+  arena.dataset.phase === 'play' &&
+  arena.dataset.mode !== 'home' &&
+  !dialog.open &&
+  !aiTurn() &&
+  state.winner === undefined
 const clear = () => {
   selected = null
   focusPair = null
   clue = null
   pointer = null
 }
+
 function status(message, warning = false) {
   clearTimeout(timer)
-  $('#status').textContent =
-    message || (save.level === 0 ? 'Pair neighboring tiles. Use each domino once.' : stage.rule)
+  let fallback = stage.rule
+  if (duel) {
+    const last = state.moves.at(-1)
+    fallback = aiTurn()
+      ? stage.name + ' is choosing a pair…'
+      : last
+        ? 'Counter ' + label(game.id(last)) + ' by matching either number.'
+        : 'Claim a pair. Doubles deal 2 damage.'
+  } else if (save.level === 0 && state.moves.length === given.length) {
+    fallback = 'Tap the two glowing tiles to make a pair.'
+  } else if (save.level === 0 && game.hint(state.moves).remove) {
+    fallback = 'That leaves a tile stranded. Tap Undo to try again.'
+  }
+  $('#status').textContent = message || fallback
   $('#status').classList.toggle('warn', warning)
-  if (message) timer = setTimeout(() => status(), 4200)
+  if (message) timer = setTimeout(() => status(), 4000)
 }
+
 function button(text, action, className = '') {
   const el = document.createElement('button')
   el.type = 'button'
@@ -48,6 +109,7 @@ function modal(title, content = '') {
   $('#modal-title').textContent = title
   $('#contents').innerHTML = content
   dialog.showModal()
+  dialog.scrollTop = 0
 }
 const close = () => dialog.close()
 $('#close').onclick = close
@@ -57,28 +119,59 @@ dialog.onclick = (e) => {
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
     close()
 }
-function load(level, replay = false) {
-  close()
+
+function load(level) {
+  changeMode('training')
   save.level = level
   stage = stages[level]
-  clear()
-  past = []
-  const show = replay || !save.games[level]
-  if (show) {
-    const seed = level < save.cleared ? Math.floor(Math.random() * 4294967296) : stage.seed
-    save.games[level] = { moves: [], hints: 0, seed }
-  }
+  const show = !save.games[level]
+  const boardSeed = show
+    ? level < save.cleared
+      ? seed()
+      : stage.seed
+    : (save.games[level].seed ?? stage.seed)
+  game = encounter({ ...stage, seed: boardSeed })
+  given = game.solution.slice(0, stage.given || 0)
+  if (show)
+    save.games[level] = { seed: boardSeed, moves: [...given], hints: 0, revisions: 0, reveals: 0 }
   state = save.games[level]
-  game = encounter({ ...stage, seed: state.seed ?? stage.seed })
+  state.revisions ??= 0
+  state.reveals ??= 0
   persist()
+  mount()
+  if (show) cinematic(stage, false, () => {})
+}
+function fight(rival) {
+  changeMode('duel')
+  if (!save.duel) save.duel = newDuel(rival, seed())
+  state = save.duel
+  const enemy = rivals[state.rival]
+  stage = {
+    ...enemy.stage,
+    max: state.rival === 0 ? 3 : 4,
+    rank: undefined,
+    spell: enemy.difficulty + ' duel',
+    rule: 'Outscore your rival before the board locks.',
+  }
+  game = encounter({ ...stage, seed: state.seed })
+  persist()
+  mount()
+  if (!state.moves.length) cinematic(stage, false, () => {})
+  else if (aiTurn()) respond()
+}
+function mount() {
+  $('.player .count span').textContent = duel ? 'Damage' : 'Blade'
+  $('.monster .count span').textContent = duel ? 'Damage' : 'Ward'
+  arena.classList.toggle('lesson', stage.max === 2)
+
   $('#enemy .sprite').className = 'sprite ' + stage.art
   $('.monster h2 span').textContent = stage.name
-  $('#level').textContent = 'Level ' + digits(level + 1)
+  $('#level').textContent = 'Trial ' + digits(save.level + 1)
   arena.classList.toggle('large', stage.max >= 5)
   arena.classList.toggle('final', stage.max === 6)
   arena.style.setProperty('--total', game.deck.length)
   arena.style.setProperty('--cols', game.width)
-  arena.style.setProperty('--across', stage.max >= 5 ? 7 : 5)
+  arena.style.setProperty('--across', stage.max === 2 ? 3 : stage.max >= 5 ? 7 : 5)
   board.replaceChildren(
     ...game.grid.map((v, i) => {
       const tile = button(
@@ -98,6 +191,7 @@ function load(level, replay = false) {
       const pair = button(
         '',
         () => {
+          if (!inPlay()) return
           clearTimeout(timer)
           selected = null
           clue = null
@@ -107,6 +201,8 @@ function load(level, replay = false) {
           if (state.moves.some((m) => game.id(m) === k))
             status(label(k) + ' is already on the board.')
           else if (!game.open(state.moves).includes(k)) status(stage.rule, true)
+          else if (duel && !legalMoves(game, state.moves).some((m) => game.id(m) === k))
+            status('No open spot for ' + label(k) + '.')
           else status('Highlighting possible spots for ' + label(k) + '.')
         },
         'pair',
@@ -117,8 +213,8 @@ function load(level, replay = false) {
   )
   arena.dataset.phase = 'play'
   render()
-  if (show) cinematic(stage, false, () => {})
 }
+
 function render() {
   const { moves } = state
   const n = moves.length,
@@ -138,6 +234,10 @@ function render() {
       }
     }
   }
+  const guide =
+    !duel && save.level === 0 && n === given.length && focusPair === null
+      ? game.hint(moves).move
+      : []
   game.grid.forEach((value, i) => {
     const tile = cellAt(i),
       move = pairAt(i)
@@ -150,7 +250,10 @@ function render() {
         horizontal ? (a === i ? 'east' : 'west') : a === i ? 'south' : 'north',
       )
     }
+    if (move && duel && moves.indexOf(move) % 2) tile.classList.add('rival-tile')
+    if (move && given.some(([a, b]) => a === move[0] && b === move[1])) tile.classList.add('given')
     if (selected === i) tile.classList.add('selected')
+    if (guide.includes(i)) tile.classList.add('guide')
     if (focusPair !== null && !spots.has(i)) tile.classList.add('dim')
     if (clue?.move.includes(i)) tile.classList.add(clue.remove ? 'wrong' : 'suggest')
     tile.setAttribute('aria-pressed', String(!!move || selected === i))
@@ -161,64 +264,220 @@ function render() {
         (1 + Math.floor(i / game.width)) +
         ', column ' +
         (1 + (i % game.width)) +
-        (move ? ', paired ' + label(game.id(move)) : ''),
+        (move ? ', paired ' + label(game.id(move)) : '') +
+        (duel && move ? (moves.indexOf(move) % 2 ? ', rival' : ', yours') : ''),
     )
   })
   game.deck.forEach((k, i) => {
     const pair = $('#deck').children[i]
     const kind = used.includes(k) ? 'used' : open.includes(k) ? 'available' : 'locked'
     pair.className = 'pair ' + kind + (focusPair === k ? ' active' : '')
+    if (duel && kind === 'used' && used.indexOf(k) % 2) pair.classList.add('theirs')
+    if (
+      duel &&
+      kind === 'available' &&
+      (Math.floor(k / 10) === k % 10 ||
+        moves.at(-1)?.some((x) => [Math.floor(k / 10), k % 10].includes(game.grid[x])))
+    )
+      pair.classList.add('bonus')
     pair.setAttribute('aria-label', label(k) + ', ' + kind)
     pair.setAttribute('aria-pressed', String(focusPair === k))
   })
-  $('.player i').style.width = (n / total) * 100 + '%'
-  $('.monster i').style.width = (1 - n / total) * 100 + '%'
-  $('#progress').textContent = $('.player strong').textContent = n + ' / ' + total
-  $('.monster strong').textContent = total - n + ' / ' + total
-  $('#undo').disabled = !past.length
-  $('#reset').disabled = !n
+
+  $('#progress').textContent = n + ' / ' + total
+  if (duel) {
+    const [us, them] = state.points
+    const target = Math.max(10, us, them)
+    $('.player i').style.width = (us / target) * 100 + '%'
+    $('.monster i').style.width = (them / target) * 100 + '%'
+    $('.player strong').textContent = us
+    $('.monster strong').textContent = them
+    $('#points').textContent = 'You ' + us + ' · ' + them + ' Rival'
+    $('#level').textContent =
+      state.winner !== undefined ? 'Duel over' : aiTurn() ? 'Rival’s turn' : 'Your turn'
+    for (const [skill, min] of [
+      ['guard', 2],
+      ['smite', 6],
+    ]) {
+      const el = $('#' + skill)
+      const name = skill === 'guard' ? 'Guard' : 'Smite'
+      const locked = save.cleared < min
+      el.disabled = aiTurn() || state.winner !== undefined || state[skill] === 'spent' || locked
+      el.setAttribute('aria-pressed', String(state[skill] === 'ready'))
+      el.textContent =
+        name +
+        (locked
+          ? ' · Lv ' + (min + 1)
+          : state[skill] === 'ready'
+            ? ' ✓'
+            : state[skill] === 'spent'
+              ? ' · used'
+              : '')
+    }
+    board.setAttribute('aria-busy', String(aiTurn()))
+  } else {
+    board.removeAttribute('aria-busy')
+    $('.player i').style.width = (n / total) * 100 + '%'
+    $('.monster i').style.width = (1 - n / total) * 100 + '%'
+    $('.player strong').textContent = n + ' / ' + total
+    $('.monster strong').textContent = total - n + ' / ' + total
+    $('#points').textContent = score(state, given.length) + ' pts'
+    $('#undo').disabled = !past.length
+    $('#reset').disabled = n === given.length
+    const left = charges(save.cleared) - state.reveals
+    $('#reveal').hidden = !charges(save.cleared)
+    $('#reveal').textContent = 'Reveal ' + left
+    $('#reveal').disabled = left <= 0
+  }
   status()
 }
 function change(moves) {
   past.push(state.moves)
+  if (moves.length < state.moves.length) state.revisions++
   state.moves = moves
   clear()
   render()
-  if (moves.length === game.deck.length) {
-    const level = save.level
-    save.cleared = Math.max(save.cleared, level + 1)
-    if (!state.hints) save.medals[level] = true
-    delete save.games[level]
-    const final = level === stages.length - 1
+  if (moves.length < game.deck.length) return persist()
+  const level = save.level
+  const first = level === save.cleared
+  const final = level === stages.length - 1
+  const points = score(state, given.length, true)
+  const old = save.best[level] || 0
+  save.best[level] = Math.max(points, old)
+  if (!state.hints) save.medals[level] = true
+  delete save.games[level]
+  if (first) {
+    save.cleared++
     if (!final) save.level++
-    persist()
-    cinematic(stage, true, () => {
-      if (!final) load(level + 1)
-      else {
-        modal(
-          'The Hollow Crown',
-          '<p>At dawn, the bridge is empty. The crown fits you perfectly.</p><p><strong>7 guardians defeated</strong> · ' +
-            save.medals.filter(Boolean).length +
-            ' without hints</p>',
-        )
-        $('#contents').append(
-          button('Choose a level', levels, 'primary'),
-          button('Replay the king', () => load(level, true)),
-        )
-        dialog.onclose = () => {
-          dialog.onclose = null
-          if (state.moves.length === game.deck.length) load(level, true)
-        }
-      }
-    })
-  } else persist()
+  }
+  persist()
+  cinematic(stage, true, () => {
+    const reward = first && rewards[save.cleared]
+    result(
+      final ? 'The Hollow Crown' : first ? 'Rank up' : 'Trial complete',
+      '<div class="big-score">' +
+        points +
+        ' pts</div><p>' +
+        (!state.hints
+          ? state.revisions
+            ? '★ No hints · +250'
+            : '★ Flawless · +500'
+          : state.hints + (state.hints === 1 ? ' hint used' : ' hints used')) +
+        ' · ' +
+        (points > old ? 'New best' : 'Best ' + old) +
+        '</p>' +
+        (first ? '<strong>' + rank() + '</strong>' : '') +
+        (reward
+          ? '<p class="reward"><strong>' + reward[0] + ' unlocked</strong><br>' + reward[1] + '</p>'
+          : ''),
+    )
+    if (!final) $('#contents').append(button('Next trial', () => load(level + 1), 'primary'))
+    $('#contents').append(
+      button('Enter duel', duelMenu, final ? 'primary' : ''),
+      button('Replay trial', () => load(level)),
+      button('Main menu', home),
+    )
+  })
 }
+function result(title, body) {
+  modal(title, body)
+  dialog.onclose = () => {
+    dialog.onclose = null
+    if (!dialog.open && (state.winner !== undefined || state.moves.length === game.deck.length))
+      home()
+  }
+}
+function takeTurn(move) {
+  const enemy = aiTurn()
+  const points = play(game, state, move)
+  clear()
+  render()
+  clash(enemy, points)
+  const who = enemy ? stage.name : 'You'
+  status(
+    who + ' · ' + label(game.id(move)) + ' · ' + (points === 0 ? 'Blocked!' : points + ' damage'),
+  )
+  if (state.winner !== undefined) {
+    const won = state.winner === 0
+    if (won) {
+      save.wins++
+      save.streak++
+    } else {
+      save.losses++
+      save.streak = 0
+    }
+    delete save.duel
+    $('#levels').disabled = true
+    $('#help').disabled = true
+    $('#rules').disabled = true
+    turnTimer = setTimeout(() => {
+      cinematic(
+        stage,
+        true,
+        () => {
+          $('#levels').disabled = false
+          $('#help').disabled = false
+          $('#rules').disabled = false
+          result(
+            won ? 'Duel won' : 'Defeated',
+            '<div class="big-score">' +
+              state.points.join(' – ') +
+              '</div><p>' +
+              stage.name +
+              ' · ' +
+              rivals[state.rival].difficulty +
+              '</p><p>' +
+              (state.points[0] === state.points[1]
+                ? 'Tied on damage. The last strike decided it.'
+                : 'No pairs left to play.') +
+              '</p><strong>' +
+              save.wins +
+              (save.wins === 1 ? ' win · ' : ' wins · ') +
+              save.losses +
+              (save.losses === 1 ? ' loss · Streak ' : ' losses · Streak ') +
+              save.streak +
+              '</strong>',
+          )
+          $('#contents').append(
+            button('Rematch', () => fight(state.rival), 'primary'),
+            button('Change rival', duelMenu),
+            button('Main menu', home),
+          )
+        },
+        !won,
+      )
+    }, 880)
+  } else if (!enemy) respond()
+  persist()
+}
+function respond() {
+  // Pause at either step when a menu is open so a turn is never missed.
+  const later = (action, ms) => {
+    turnTimer = setTimeout(() => {
+      if (dialog.open || document.hidden) return later(action, 250)
+      action()
+    }, ms)
+  }
+  later(() => {
+    const move = chooseMove(game, state)
+    for (const i of move) cellAt(i).classList.add('target')
+    status(stage.name + ' targets ' + label(game.id(move)) + '…')
+    later(() => takeTurn(move), 760)
+  }, 880)
+}
+
 function select(i) {
   if (!inPlay()) return
   const move = pairAt(i)
   focusPair = null
   clue = null
   if (move) {
+    if (duel || given.some(([a, b]) => a === move[0] && b === move[1])) {
+      clear()
+      render()
+      status(duel ? 'Claimed pairs stay on the board.' : 'The two starting pairs are sealed.')
+      return
+    }
     hit(310)
     change(state.moves.filter((m) => m !== move))
     return
@@ -227,6 +486,20 @@ function select(i) {
     selected = selected === i ? null : i
     hit(680, 0.08)
     render()
+    if (duel && selected !== null) {
+      const choices = legalMoves(game, state.moves).filter((m) => m.includes(i))
+      for (const m of choices) {
+        const other = m.find((j) => j !== i)
+        const value = strike(game.grid, m, state.moves.at(-1)) + (state.smite === 'ready' ? 2 : 0)
+        cellAt(other).classList.add('candidate')
+        cellAt(other).dataset.damage = '+' + value
+      }
+      status(
+        choices.length
+          ? 'Choose a highlighted tile to strike.'
+          : 'No open pair here. Try another tile.',
+      )
+    }
     return
   }
   const next = [Math.min(selected, i), Math.max(selected, i)]
@@ -239,13 +512,14 @@ function select(i) {
     status(used ? label(k) + ' is already paired. Try another neighbor.' : stage.rule, true)
     return
   }
+  if (duel) return takeTurn(next)
   hit(425 + state.moves.length * 12)
   damage()
   change([...state.moves, next])
 }
 board.onpointerdown = (e) => {
   const tile = e.target.closest('.tile')
-  if (!tile || !e.isPrimary || e.button !== 0) return
+  if (!inPlay() || !tile || !e.isPrimary || e.button !== 0) return
   board.setPointerCapture(e.pointerId)
   pointer = Number(tile.dataset.index)
 }
@@ -276,6 +550,7 @@ board.onkeydown = (e) => {
 
 $('#undo').onclick = () => {
   if (!past.length) return
+  if (past.at(-1).length < state.moves.length) state.revisions++
   state.moves = past.pop()
   clear()
   render()
@@ -302,7 +577,7 @@ $('#reset').onclick = () => {
       'Reset board',
       () => {
         close()
-        change([])
+        change([...given])
       },
       'primary',
     ),
@@ -315,8 +590,37 @@ $('#sound').onclick = () => {
   persist()
   hit(560)
 }
+
+$('#reveal').onclick = () => {
+  if (duel || state.reveals >= charges(save.cleared)) return
+  const hint = game.hint(state.moves)
+  state.reveals++
+  hit(1040, 0.32)
+  change(hint.remove ? state.moves.filter((m) => m !== hint.move) : [...state.moves, hint.move])
+  status(
+    hint.remove
+      ? 'Reveal lifted a misplaced pair.'
+      : 'Reveal placed ' + label(game.id(hint.move)) + '.',
+  )
+}
+for (const skill of ['guard', 'smite']) {
+  $('#' + skill).onclick = () => {
+    if (aiTurn() || state.winner !== undefined) return
+    state[skill] = state[skill] === 'ready' ? null : 'ready'
+    clear()
+    hit(620, 0.17)
+    persist()
+    render()
+    if (state[skill])
+      status(
+        skill === 'guard'
+          ? 'Guard will block up to 2 damage.'
+          : 'Smite adds 2 to your next strike.',
+      )
+  }
+}
 function levels() {
-  modal('Campaign')
+  modal('Training', '<strong>' + rank() + '</strong>')
   stages.forEach((s, i) => {
     const row = button('', () => load(i), i === save.level ? 'current' : '')
     row.dataset.level = i
@@ -328,37 +632,107 @@ function levels() {
       s.name +
       '</span><small>' +
       (save.medals[i] ? '★ ' : '') +
-      (row.disabled ? 'Locked' : save.games[i] ? 'Resume' : i < save.cleared ? 'Rematch' : 'Play') +
+      (row.disabled
+        ? 'Locked'
+        : save.games[i]
+          ? 'Resume'
+          : save.best[i] !== undefined
+            ? save.best[i] + ' pts'
+            : i < save.cleared
+              ? 'Replay'
+              : 'Play') +
       '</small>'
     $('#contents').append(row)
   })
-  $('#contents').insertAdjacentHTML(
-    'beforeend',
-    '<small>★ Win without hints to earn a star. Each rematch deals a new puzzle.</small>',
-  )
+  $('#contents').append(button('Abilities', abilities), button('Main menu', home))
 }
-$('#levels').onclick = levels
+function abilities() {
+  modal('Abilities', '<strong>' + rank() + '</strong>')
+  for (const [level, [name, description]] of Object.entries(rewards)) {
+    $('#contents').insertAdjacentHTML(
+      'beforeend',
+      '<p><strong>' +
+        (save.cleared >= level ? '✓ ' : 'Lv ' + (+level + 1) + ' · ') +
+        name +
+        '</strong><br>' +
+        description +
+        '</p>',
+    )
+  }
+  $('#contents').append(button('Training levels', levels))
+}
+function duelMenu() {
+  if (save.duel) return fight(save.duel.rival)
+  modal(
+    'Choose a rival',
+    '<p>Take turns claiming dominoes. Each hit deals 1 damage. Add 1 for a double and 1 for matching a number from the last move.</p><p>Most damage wins when no move remains. Last strike breaks a tie.</p>',
+  )
+  rivals.forEach(({ stage, difficulty, style }, i) => {
+    const row = button('', () => fight(i), 'rival')
+    row.innerHTML =
+      '<span>' + stage.name + ' · ' + difficulty + '</span><small>' + style + '</small>'
+    $('#contents').append(row)
+  })
+}
+$('#training').onclick = () => (save.cleared === stages.length ? levels() : load(save.level))
+$('#duel').onclick = duelMenu
+$('#levels').onclick = () => {
+  if (arena.dataset.mode === 'home') return levels()
+  modal('Menu', '<strong>' + rank() + '</strong>')
+  $('#contents').append(
+    button('Resume', close, 'primary'),
+    button('Training levels', levels),
+    button('Abilities', abilities),
+  )
+  if (duel) {
+    $('#contents').append(
+      button('Concede duel', () => {
+        modal('Concede duel?', '<p>This counts as a loss and ends your streak.</p>')
+        $('#contents').append(
+          button('Keep fighting', close, 'primary'),
+          button('Concede', () => {
+            save.losses++
+            save.streak = 0
+            delete save.duel
+            persist()
+            home()
+          }),
+        )
+      }),
+    )
+  } else $('#contents').append(button('Enter duel', duelMenu))
+  $('#contents').append(button('Main menu', home))
+}
 $('#help').onclick = () => {
+  const training =
+    '<p><strong>Training</strong> · Cover every tile with unique dominoes. Tap to remove a pair. Dimmed pairs unlock in the order set by the guardian.</p><p>Earn 100 points per new pair. Finish without hints for 250 extra, or 500 if you never take a pair back. Hints cost 75 each. Reveal is free.</p>'
+  const versus =
+    '<p><strong>Duel</strong> · Take turns with the AI. Your pairs are blue, theirs are red. Each pair deals 1 damage. Add 1 for doubles and 1 for sharing a number with the last pair.</p><p>Moves are permanent. When no move remains, the highest damage wins. Last strike breaks a tie.</p><p>Train to unlock Guard (block 2) and Smite (+2). Tap to arm or cancel before a move.</p>'
+  const menu = arena.dataset.mode === 'home'
   modal(
     'How to play',
-    `
-    <p>Tap two neighboring numbers to make a domino, or drag between them. Join across or down, never diagonally.</p>
-    <p>Use <strong>every pair exactly once</strong>. A 2–1 counts as 1–2. Tap a placed domino to lift it.</p>
-    <p>Tap a pair in the tracker to see possible spots. Dimmed pairs are locked until you meet the guardian’s rule.</p>
-    <p><strong>${stage.spell}</strong> · ${stage.rule}</p>
-    <p>Cover the board to charge your blade and defeat ${stage.name}.</p>
-    <small>Arrow keys to move · Enter to select · Z to undo · H for a hint</small>`,
+    '<p>Tap two neighboring tiles or drag between them. Join across or down. Use each pair once. A 1–2 counts as a 2–1.</p>' +
+      (menu
+        ? training + versus
+        : duel
+          ? versus
+          : training + '<p><strong>' + stage.spell + '</strong> · ' + stage.rule + '</p>') +
+      '<small>Arrow keys to move · Enter to select' +
+      (!duel ? ' · Z to undo · H for a hint' : '') +
+      '</small>',
   )
-  $('#contents').append(button('Return to battle', close, 'primary'))
+  $('#contents').append(button('Got it', close, 'primary'))
 }
+$('#rules').onclick = $('#help').onclick
 document.addEventListener('keydown', (e) => {
   if (!inPlay() || e.altKey || e.metaKey || e.ctrlKey) return
   if (e.key === 'Escape') {
     clear()
     render()
   }
+  if (duel) return
   if (e.key.toLowerCase() === 'z') $('#undo').click()
   if (e.key.toLowerCase() === 'h') $('#hint').click()
 })
 setSound(save.sound)
-load(save.level)
+home()
