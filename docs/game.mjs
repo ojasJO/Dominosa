@@ -120,11 +120,18 @@ function modal(title, content = '') {
 }
 const close = () => dialog.close()
 $('#close').onclick = close
-dialog.onclick = (e) => {
-  if (e.target !== dialog) return
+function onBackdrop(e) {
+  if (e.target !== dialog) return false
   const r = dialog.getBoundingClientRect()
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-    close()
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+}
+let backdropPress = false
+dialog.onpointerdown = (e) => {
+  backdropPress = onBackdrop(e)
+}
+dialog.onclick = (e) => {
+  if (backdropPress && onBackdrop(e)) close()
+  backdropPress = false
 }
 
 function load(level) {
@@ -337,6 +344,16 @@ function change(moves) {
   }
   persist()
   hit(940, 0.42)
+  // Let the final tap finish before revealing buttons underneath the finger.
+  busy(true)
+  $('#controls').inert = true
+  turnTimer = setTimeout(() => {
+    busy(false)
+    $('#controls').inert = false
+    trainingResult(level, first, final, points, old)
+  }, 320)
+}
+function trainingResult(level, first, final, points, old) {
   const reward = first && rewards[save.cleared]
   result(
     final ? 'The Hollow Crown' : first ? 'Rank up' : 'Trial complete',
