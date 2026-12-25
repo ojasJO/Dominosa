@@ -2,18 +2,31 @@
 
 **[Play Dominosa on GitHub Pages](https://ojasjo.github.io/Dominosa/)**
 
-Seven guardians stand between you and the Hollow Crown. Break their wards by finding every domino hidden in a grid of numbers. Each guardian changes the order in which you can play.
+Learn the puzzle in **Training**, then face a rival in **Duel**. Both modes start with the same move. Tap two neighboring tiles or drag between them to claim a domino. A 1–2 and a 2–1 count as the same pair.
 
-[![The Oathkeeper faces the Bone Warden on a moonlit bridge](preview.jpg)](https://ojasjo.github.io/Dominosa/)
+[![Choose Training or Duel on the moonlit bridge](preview.jpg)](https://ojasjo.github.io/Dominosa/)
 
-## How to play
+## Training
 
-1. Tap two neighboring tiles or drag from one to the other. Pairs run horizontally or vertically.
-2. Use each domino exactly once. A 1–2 is the same as a 2–1. Tap a placed domino to pick it up.
-3. Select a pair in the tracker to see possible locations. Dimmed pairs unlock as you satisfy the guardian’s rule.
-4. Cover the board to strike the finishing blow. Earn a star by winning without hints.
+Cover the board using every pair exactly once. Pairs run across or down. Tap a domino to take it back, or select a pair in the tracker to highlight possible locations.
 
-Your progress stays in this browser. Revisit a defeated guardian through **Levels** for a fresh puzzle.
+Start on a 4×3 board with two dominoes already in place. After two lessons, each of the seven guardians sets a new rule for the order of play. Earn 100 points for each new pair. A finish without hints earns 250 extra points, or 500 if you never took a pair back. Each hint costs 75 points.
+
+| Clear | Reward | Effect |
+| --- | --- | --- |
+| Trial 1 | Reveal | Place one correct pair or lift a mistake for free on each board. |
+| Trial 2 | Guard | Block up to two damage once per duel. |
+| Trial 4 | Second sight | Get two uses of Reveal per board. |
+| Trial 6 | Smite | Add two damage to one strike per duel. |
+| Trial 9 | Crown of dawn | Give the Oathkeeper a golden aura. |
+
+## Duel
+
+Take turns with a computer opponent. Claimed dominoes stay on the board. Each move deals one damage, doubles add one, and matching either number from the last move adds one more. If your opponent takes 1–2, answering with 2–2 deals three damage.
+
+When neither side can play, the higher damage total wins. The last strike breaks a tie. Choose the Bone Warden for a first match, the Briar Stag for an opponent that hunts bonuses, or the Hollow King for one that plans ahead.
+
+Both modes save in this browser. Use **Menu** to switch modes or replay a trial on a fresh board.
 
 Use the arrow keys to move between tiles, Enter to select, Z to undo, H for a hint, and Escape to clear a selection or skip a cutscene. Sound is opt-in.
 
@@ -30,7 +43,7 @@ Open [localhost:8000](http://localhost:8000). GitHub Pages serves the same files
 Run the puzzle tests with Node.js 20 or later.
 
 ```sh
-node --test tests/puzzles.test.mjs
+node --test
 ```
 
 The [generator](docs/puzzle.mjs) checks each board for a unique solution using exact cover. The [campaign](docs/campaign.mjs) groups dominoes by placement priority, so the guardians change the deductions you make first while preserving that solution.
